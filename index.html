@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dárková věž</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="game-shell">
+      <header class="hud">
+        <div>
+          <p class="eyebrow">Vánoční výzva</p>
+          <h1>Dárková věž</h1>
+        </div>
+        <div class="score-box" aria-live="polite">
+          <span>Skóre</span>
+          <strong id="score">0</strong>
+        </div>
+      </header>
+
+      <section class="game-card" aria-label="Hra Dárková věž">
+        <canvas id="game" width="720" height="600"></canvas>
+        <div id="overlay" class="overlay">
+          <div class="overlay-panel">
+            <p id="overlay-kicker" class="eyebrow">Vánoce 2026</p>
+            <h2 id="overlay-title">Postav co nejvyšší věž!</h2>
+            <p id="overlay-text">Dárky se pohybují. Klikni nebo stiskni mezerník a pusť další dárek.</p>
+            <button id="start-button" type="button">Začít hrát</button>
+          </div>
+        </div>
+      </section>
+
+      <p class="hint">Klikni kamkoli do hry nebo stiskni <kbd>mezerník</kbd></p>
+    </main>
+    <script src="game.js"></script>
+  </body>
+</html>
