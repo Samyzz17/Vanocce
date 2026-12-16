@@ -135,6 +135,79 @@ canvas {
   line-height: 1.5;
 }
 
+.name-step {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+  text-align: left;
+}
+
+.name-step[hidden],
+.difficulty-step[hidden] {
+  display: none;
+}
+
+.name-step label {
+  color: #ffd86a;
+  font-size: 13px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.name-step input {
+  width: 100%;
+  padding: 13px 15px;
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.96);
+  color: #12324a;
+  font: 700 16px "Trebuchet MS", "Segoe UI", sans-serif;
+  outline: none;
+}
+
+.name-step input:focus {
+  border-color: #ffd86a;
+  box-shadow: 0 0 0 3px rgba(255, 216, 106, 0.18);
+}
+
+.difficulty-step {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.difficulty-step:not([hidden]) {
+  display: grid;
+}
+
+.difficulty-button {
+  display: grid;
+  gap: 4px;
+  margin-top: 0;
+  padding: 14px 8px;
+  border: 2px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  background: #163f5a;
+  box-shadow: none;
+  line-height: 1.2;
+}
+
+.difficulty-button strong {
+  font-size: 18px;
+}
+
+.difficulty-button span {
+  color: #bdd0df;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.difficulty-button:hover {
+  border-color: #ffd86a;
+  background: #1d4d68;
+  transform: translateY(-2px);
+}
+
 button {
   margin-top: 20px;
   padding: 12px 22px;

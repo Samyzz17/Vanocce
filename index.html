@@ -26,6 +26,24 @@
             <p id="overlay-kicker" class="eyebrow">Vánoce 2026</p>
             <h2 id="overlay-title">Postav co nejvyšší věž!</h2>
             <p id="overlay-text">Dárky se pohybují. Klikni nebo stiskni mezerník a pusť další dárek.</p>
+            <div id="name-step" class="name-step">
+              <label for="player-name">Tvé jméno</label>
+              <input id="player-name" name="player-name" type="text" maxlength="20" autocomplete="name" placeholder="Zadej své jméno" />
+            </div>
+            <div id="difficulty-step" class="difficulty-step" hidden>
+              <button class="difficulty-button" type="button" data-difficulty="easy">
+                <strong>Easy</strong>
+                <span>Lehké tempo</span>
+              </button>
+              <button class="difficulty-button" type="button" data-difficulty="mid">
+                <strong>Mid</strong>
+                <span>Střední tempo</span>
+              </button>
+              <button class="difficulty-button" type="button" data-difficulty="hard">
+                <strong>Hard</strong>
+                <span>Rychlé tempo</span>
+              </button>
+            </div>
             <button id="start-button" type="button">Začít hrát</button>
           </div>
         </div>

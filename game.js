@@ -6,6 +6,10 @@ const overlayKicker = document.getElementById("overlay-kicker");
 const overlayTitle = document.getElementById("overlay-title");
 const overlayText = document.getElementById("overlay-text");
 const startButton = document.getElementById("start-button");
+const nameStep = document.getElementById("name-step");
+const playerNameInput = document.getElementById("player-name");
+const difficultyStep = document.getElementById("difficulty-step");
+const difficultyButtons = document.querySelectorAll(".difficulty-button");
 
 const WIDTH = canvas.width;
 const HEIGHT = canvas.height;
@@ -24,6 +28,15 @@ let moveSpeed = 170;
 let nextGiftNumber = 0;
 let cameraY = 0;
 let cameraTargetY = 0;
+let playerName = "";
+let selectedDifficulty = "mid";
+let overlayStep = "name";
+
+const difficulties = {
+  easy: { baseSpeed: 120, growth: 8, maxSpeed: 260 },
+  mid: { baseSpeed: 170, growth: 11, maxSpeed: 340 },
+  hard: { baseSpeed: 240, growth: 14, maxSpeed: 420 },
+};
 
 const palettes = [
   { box: "#e84a43", ribbon: "#ffe28a" },
@@ -45,6 +58,10 @@ function randomGift() {
     height,
     vx: moveSpeed * direction,
     vy: 0,
+    angle: 0,
+    angularVelocity: (Math.random() - 0.5) * 0.35,
+    squash: 1,
+    stretch: 1,
     moving: true,
     palette,
   };
@@ -55,7 +72,7 @@ function resetGame() {
   activeGift = null;
   score = 0;
   direction = 1;
-  moveSpeed = 170;
+  moveSpeed = difficulties[selectedDifficulty].baseSpeed;
   nextGiftNumber = 0;
   cameraY = 0;
   cameraTargetY = 0;
@@ -70,7 +87,7 @@ function resetGame() {
 function spawnGift() {
   activeGift = randomGift();
   const height = activeGift.height;
-  const dropHeight = Math.min(220, 50 + score * 12);
+  const dropHeight = Math.min(120, 50 + score * 8);
   if (gifts.length > 0) {
     const topGift = gifts.reduce((highest, gift) => (
       gift.y < highest.y ? gift : highest
@@ -88,17 +105,22 @@ function dropGift() {
   if (gameState !== "playing" || !activeGift || !activeGift.moving) return;
   activeGift.moving = false;
   activeGift.vy = 20;
+  activeGift.angularVelocity += activeGift.vx * 0.0022;
 }
 
 function endGame() {
   gameState = "ended";
   overlayKicker.textContent = "Vánoční stavba skončila";
-  overlayTitle.textContent = `Dosáhl/a jsi skóre ${score}!`;
+  overlayTitle.textContent = `${playerName}, dosáhl/a jsi skóre ${score}!`;
   overlayText.textContent =
     score >= 10
       ? "Úžasná věž — Santa Claus by byl pyšný."
       : "Příště cíl na střed a postav ještě vyšší věž.";
+  nameStep.hidden = true;
+  difficultyStep.hidden = true;
+  startButton.hidden = false;
   startButton.textContent = "Hrát znovu";
+  overlayStep = "restart";
   overlay.classList.remove("hidden");
 }
 
@@ -130,17 +152,21 @@ function settleGift() {
   activeGift.y = below.y - activeGift.height;
   activeGift.x = overlapLeft;
   activeGift.width = overlapRight - overlapLeft;
+  activeGift.angle *= 0.15;
+  activeGift.angularVelocity *= 0.12;
+  activeGift.squash = 0.82;
+  activeGift.stretch = 1.12;
   gifts.push(activeGift);
   activeGift = null;
   score += 1;
   scoreElement.textContent = String(score);
-  moveSpeed = Math.min(340, 170 + score * 12);
+  const difficulty = difficulties[selectedDifficulty];
+  moveSpeed = Math.min(difficulty.maxSpeed, difficulty.baseSpeed + score * difficulty.growth);
 
   const topGift = gifts.reduce((highest, gift) => (
     gift.y < highest.y ? gift : highest
   ));
-  const cameraUpShift = 210 - topGift.y;
-  cameraTargetY = Math.max(cameraTargetY, 0, cameraUpShift);
+  cameraTargetY = topGift.y < 210 ? topGift.y - 210 : 0;
 
   spawnGift();
 }
@@ -154,17 +180,39 @@ function update(time) {
   const dt = Math.min((time - lastTime) / 1000, 0.032);
   lastTime = time;
   cameraY += (cameraTargetY - cameraY) * Math.min(1, dt * 5);
+  for (const gift of gifts) {
+    gift.squash = 1 + (gift.squash - 1) * Math.pow(0.88, dt * 60);
+    gift.stretch = 1 + (gift.stretch - 1) * Math.pow(0.88, dt * 60);
+  }
 
   if (activeGift.moving) {
     activeGift.x += activeGift.vx * dt;
+    activeGift.angle = Math.sin(time * 0.004 + nextGiftNumber) * 0.025;
     if (activeGift.x <= 10) {
       activeGift.x = 10;
       activeGift.vx = Math.abs(activeGift.vx);
+      activeGift.angularVelocity = 0.8;
     } else if (activeGift.x + activeGift.width >= WIDTH - 10) {
       activeGift.x = WIDTH - activeGift.width - 10;
       activeGift.vx = -Math.abs(activeGift.vx);
+      activeGift.angularVelocity = -0.8;
     }
   } else {
+    const wind = Math.sin(time * 0.0012 + score * 0.7) * (8 + score * 0.12);
+    activeGift.vx += wind * dt;
+    activeGift.vx *= Math.pow(0.992, dt * 60);
+    activeGift.x += activeGift.vx * dt;
+    activeGift.angle += activeGift.angularVelocity * dt;
+    activeGift.angularVelocity *= Math.pow(0.985, dt * 60);
+    activeGift.angle = Math.max(-0.22, Math.min(0.22, activeGift.angle));
+    activeGift.x = Math.max(5, Math.min(WIDTH - activeGift.width - 5, activeGift.x));
+    if (activeGift.x <= 5) {
+      activeGift.vx = Math.abs(activeGift.vx) * 0.72;
+      activeGift.angularVelocity = 0.65;
+    } else if (activeGift.x >= WIDTH - activeGift.width - 5) {
+      activeGift.vx = -Math.abs(activeGift.vx) * 0.72;
+      activeGift.angularVelocity = -0.65;
+    }
     activeGift.vy += GRAVITY * dt;
     activeGift.y += activeGift.vy * dt;
 
@@ -188,10 +236,14 @@ function update(time) {
 }
 
 function drawBackground() {
-  const zone = Math.floor(score / 10) % 3;
+  const zone = Math.floor(score / 10);
   if (zone === 0) drawNorthPole();
-  if (zone === 1) drawSantaVillage();
-  if (zone === 2) drawSpace();
+  else if (zone === 1) drawSantaVillage();
+  else if (zone === 2) drawSpace();
+  else if (zone === 3) drawCandyKingdom();
+  else if (zone === 4) drawAuroraMountain();
+  else if (zone === 5) drawToyWorkshop();
+  else drawDreamWorld(zone);
 }
 
 function drawNorthPole() {
@@ -352,29 +404,199 @@ function drawSpace() {
   ctx.fillText("VESMIRNY KLUB", 24, 42);
 }
 
+function drawCandyKingdom() {
+  const gradient = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+  gradient.addColorStop(0, "#6a2c70");
+  gradient.addColorStop(0.65, "#d96ca4");
+  gradient.addColorStop(1, "#ffd6e8");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+  ctx.fillStyle = "#fff2a8";
+  ctx.beginPath();
+  ctx.moveTo(0, 470);
+  ctx.quadraticCurveTo(180, 420, 360, 470);
+  ctx.quadraticCurveTo(540, 420, 720, 470);
+  ctx.lineTo(720, HEIGHT);
+  ctx.lineTo(0, HEIGHT);
+  ctx.closePath();
+  ctx.fill();
+
+  for (let i = 0; i < 7; i += 1) {
+    const x = 40 + i * 106;
+    const y = 430 - (i % 3) * 38;
+    ctx.fillStyle = i % 2 === 0 ? "#ef5b78" : "#6bc9b9";
+    ctx.beginPath();
+    ctx.arc(x, y, 30, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(x - 8, y - 8, 7, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "800 18px Trebuchet MS";
+  ctx.fillText("KRAJINA SLADKÝCH DÁRKŮ", 24, 42);
+}
+
+function drawAuroraMountain() {
+  const gradient = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+  gradient.addColorStop(0, "#07152f");
+  gradient.addColorStop(0.55, "#153d62");
+  gradient.addColorStop(1, "#8de0d1");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+  ctx.save();
+  ctx.globalAlpha = 0.42;
+  ctx.strokeStyle = "#79ffd8";
+  ctx.lineWidth = 26;
+  ctx.beginPath();
+  ctx.moveTo(-20, 120);
+  ctx.bezierCurveTo(180, 20, 280, 190, 470, 90);
+  ctx.bezierCurveTo(570, 38, 650, 110, 740, 35);
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.fillStyle = "#1b4d62";
+  ctx.beginPath();
+  ctx.moveTo(0, 460);
+  ctx.lineTo(170, 260);
+  ctx.lineTo(330, 460);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(280, 460);
+  ctx.lineTo(510, 220);
+  ctx.lineTo(720, 460);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#efffff";
+  ctx.beginPath();
+  ctx.moveTo(125, 320);
+  ctx.lineTo(170, 260);
+  ctx.lineTo(214, 320);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(452, 296);
+  ctx.lineTo(510, 220);
+  ctx.lineTo(568, 296);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "800 18px Trebuchet MS";
+  ctx.fillText("POLÁRNÍ HORY", 24, 42);
+}
+
+function drawToyWorkshop() {
+  const gradient = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+  gradient.addColorStop(0, "#6d4b8c");
+  gradient.addColorStop(1, "#c7a8d8");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+  ctx.fillStyle = "#f0c98b";
+  ctx.fillRect(0, 430, WIDTH, 170);
+  ctx.fillStyle = "#9d6d43";
+  ctx.fillRect(0, 430, WIDTH, 18);
+
+  const toys = [
+    [80, 390, "#e84a43"],
+    [230, 365, "#3e9dd8"],
+    [390, 385, "#f1c64a"],
+    [550, 360, "#58b881"],
+  ];
+  for (const [x, y, color] of toys) {
+    ctx.fillStyle = color;
+    ctx.fillRect(x - 38, y - 32, 76, 62);
+    ctx.fillStyle = "#fff4ca";
+    ctx.fillRect(x - 7, y - 32, 14, 62);
+    ctx.fillRect(x - 38, y - 7, 76, 14);
+  }
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "800 18px Trebuchet MS";
+  ctx.fillText("SANTOVA DÍLNA", 24, 42);
+}
+
+function drawDreamWorld(zone) {
+  const hue = (zone * 47) % 360;
+  const hueTwo = (hue + 72) % 360;
+  const gradient = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+  gradient.addColorStop(0, `hsl(${hue} 58% 18%)`);
+  gradient.addColorStop(0.62, `hsl(${hueTwo} 62% 48%)`);
+  gradient.addColorStop(1, `hsl(${hue + 32} 70% 78%)`);
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+  ctx.fillStyle = `hsla(${hueTwo} 75% 92% / 0.9)`;
+  ctx.beginPath();
+  ctx.moveTo(0, 455);
+  for (let x = 0; x <= WIDTH; x += 80) {
+    const y = 420 + ((x / 80 + zone) % 3) * 22;
+    ctx.quadraticCurveTo(x + 40, y - 55, x + 80, y);
+  }
+  ctx.lineTo(WIDTH, HEIGHT);
+  ctx.lineTo(0, HEIGHT);
+  ctx.closePath();
+  ctx.fill();
+
+  for (let i = 0; i < 9; i += 1) {
+    const x = 45 + i * 78;
+    const y = 340 + ((i * 53 + zone * 19) % 100);
+    ctx.fillStyle = `hsl(${(hue + i * 31) % 360} 76% 68%)`;
+    ctx.beginPath();
+    ctx.arc(x, y, 13 + (i % 3) * 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "800 18px Trebuchet MS";
+  ctx.fillText(`SVĚT ČÍSLO ${zone - 5}`, 24, 42);
+}
+
 function drawGift(gift) {
   ctx.save();
   const screenY = gift.y - cameraY;
+  const centerX = gift.x + gift.width / 2;
+  const centerY = screenY + gift.height / 2;
+  ctx.translate(centerX, centerY);
+  ctx.rotate(gift.angle || 0);
+  ctx.scale(gift.stretch || 1, gift.squash || 1);
   ctx.shadowColor = "rgba(31, 55, 65, 0.22)";
   ctx.shadowBlur = 8;
   ctx.shadowOffsetY = 5;
 
   ctx.fillStyle = gift.palette.box;
-  ctx.fillRect(gift.x, screenY, gift.width, gift.height);
+  ctx.fillRect(-gift.width / 2, -gift.height / 2, gift.width, gift.height);
 
   ctx.shadowColor = "transparent";
   ctx.fillStyle = gift.palette.ribbon;
   ctx.fillRect(
-    gift.x + gift.width * 0.42,
-    screenY,
+    -gift.width / 2 + gift.width * 0.42,
+    -gift.height / 2,
     Math.max(10, gift.width * 0.16),
     gift.height,
   );
-  ctx.fillRect(gift.x, screenY + gift.height * 0.38, gift.width, Math.max(8, gift.height * 0.16));
+  ctx.fillRect(
+    -gift.width / 2,
+    -gift.height / 2 + gift.height * 0.38,
+    gift.width,
+    Math.max(8, gift.height * 0.16),
+  );
 
   ctx.strokeStyle = "rgba(255,255,255,0.45)";
   ctx.lineWidth = 2;
-  ctx.strokeRect(gift.x + 1, screenY + 1, gift.width - 2, gift.height - 2);
+  ctx.strokeRect(
+    -gift.width / 2 + 1,
+    -gift.height / 2 + 1,
+    gift.width - 2,
+    gift.height - 2,
+  );
 
   ctx.restore();
 }
@@ -407,10 +629,59 @@ function draw() {
   ctx.fillText("Dárky ve věži: " + score, 20, HEIGHT - 18);
 }
 
+function showNameSetup() {
+  overlayStep = "name";
+  overlayKicker.textContent = "Vánoční výzva";
+  overlayTitle.textContent = "Jak se jmenuješ?";
+  overlayText.textContent = "Zadej své jméno a připrav se stavět nejvyšší dárkovou věž.";
+  nameStep.hidden = false;
+  difficultyStep.hidden = true;
+  startButton.hidden = false;
+  startButton.textContent = "Pokračovat";
+  window.setTimeout(() => playerNameInput.focus(), 50);
+}
+
+function showDifficultySetup() {
+  const cleanedName = playerNameInput.value.trim();
+  if (!cleanedName) {
+    overlayText.textContent = "Nejprve zadej své jméno.";
+    playerNameInput.focus();
+    return;
+  }
+
+  playerName = cleanedName;
+  overlayStep = "difficulty";
+  overlayKicker.textContent = `Vítej, ${playerName}!`;
+  overlayTitle.textContent = "Vyber úroveň hry";
+  overlayText.textContent = "Čím vyšší obtížnost, tím rychleji se dárky pohybují.";
+  nameStep.hidden = true;
+  difficultyStep.hidden = false;
+  startButton.hidden = true;
+}
+
 startButton.addEventListener("click", (event) => {
   event.stopPropagation();
-  resetGame();
+  if (overlayStep === "name") {
+    showDifficultySetup();
+  } else if (overlayStep === "restart") {
+    resetGame();
+  }
 });
+
+playerNameInput.addEventListener("keydown", (event) => {
+  if (event.code === "Enter") {
+    event.preventDefault();
+    showDifficultySetup();
+  }
+});
+
+for (const button of difficultyButtons) {
+  button.addEventListener("click", (event) => {
+    event.stopPropagation();
+    selectedDifficulty = button.dataset.difficulty;
+    resetGame();
+  });
+}
 
 canvas.addEventListener("pointerdown", dropGift);
 
@@ -421,4 +692,5 @@ window.addEventListener("keydown", (event) => {
   }
 });
 
+showNameSetup();
 draw();
